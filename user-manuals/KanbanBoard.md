@@ -82,6 +82,8 @@ Every drag-and-drop, Add, Edit, and Delete action calls `onTasksChange` with the
 | `chipVariant` | `"outlined" \| "filled"` | `"outlined"` | MUI Chip variant for the assignee and due-date chips. `"outlined"` = subtle border; `"filled"` = solid background. |
 | `renderCardContent` | `(task: KanbanTask) => ReactNode` | — | Replaces everything inside a card (title, dot, chips, progress bar) with your own content. Frame, `task.color`, drag & drop and click stay. |
 | `enableDragAndDrop` | `boolean` | `true` | When `false`, cards cannot be moved by pointer or keyboard. Click and `Enter` still open the card. |
+| `enableReordering` | `boolean` | `true` | When `false`, cards move between columns only and keep the order of `tasks`. Useful when they are sorted, e.g. by due date. |
+| `renderCardActions` | `(task) => ReactNode` | — | Your own buttons in the top right corner of a card, e.g. a menu. They neither open nor drag the card. |
 | `showColumnHeaders` | `boolean` | `true` | When `false`, the column headers are hidden. Every column keeps its name for screen readers. |
 | `columnMinWidth` | `number \| string` | `240` | Smallest width of a column. Number = pixels, or any CSS length. |
 | `columnMaxWidth` | `number \| string` | `320` | Largest width of a column. Use `"none"` to let the columns fill the board. |
@@ -104,6 +106,7 @@ type KanbanTask = {
   dueDate?:     Date;                // shown as a chip on the card
   priority?:    KanbanTaskPriority;  // colored dot next to the title
   subtasks?:    KanbanSubtask[];     // checklist items — progress bar shown on card
+  data?:        unknown;             // your own data — handed back in every callback
 };
 
 type KanbanTaskPriority = "low" | "medium" | "high" | "critical";
@@ -522,6 +525,13 @@ The `dialogDeleteConfirm` string supports the placeholder `{title}` — it is re
 | `columnDeleteCardsWarning` | `'{count} card(s) in this column will also be deleted.'` | Warning line shown when the column has cards — `{count}` is replaced with the count |
 | `columnRenameTooltip` | `"Rename"` | Tooltip on the ✏️ rename icon in the column header |
 | `columnDeleteTooltip` | `"Delete column"` | Tooltip on the 🗑️ delete icon in the column header |
+| `columnCountLabel` | `"{count} cards"` | Number of cards in the column header, for screen readers |
+| `cardRoleDescription` | `"card"` | What a card is, for screen readers |
+| `dragInstructions` | `"Press Enter to open the card. …"` | How to move a card, for screen readers |
+| `dragPickedUp` | `"Picked up {title} in column {column}."` | Message when a card is picked up |
+| `dragMovedOver` | `"{title} is over column {column}."` | Message for every new column |
+| `dragDropped` | `"{title} was dropped in column {column}."` | Message when a card is dropped |
+| `dragCancelled` | `"Cancelled. {title} is back in column {column}."` | Message when a drag is cancelled |
 
 ---
 
@@ -541,6 +551,8 @@ import { kanbanBoardClasses } from "mui-ts-library";
 // kanbanBoardClasses.card         → "MuiTsKanbanBoard-card"
 // kanbanBoardClasses.cardTitle    → "MuiTsKanbanBoard-cardTitle"
 // kanbanBoardClasses.cardMeta     → "MuiTsKanbanBoard-cardMeta"
+// kanbanBoardClasses.cardActions  → "MuiTsKanbanBoard-cardActions"
+// kanbanBoardClasses.columnDropTarget → "MuiTsKanbanBoard-columnDropTarget"
 // kanbanBoardClasses.cardAssignee     → "MuiTsKanbanBoard-cardAssignee"
 // kanbanBoardClasses.cardDueDate      → "MuiTsKanbanBoard-cardDueDate"
 // kanbanBoardClasses.cardPriorityDot  → "MuiTsKanbanBoard-cardPriorityDot"

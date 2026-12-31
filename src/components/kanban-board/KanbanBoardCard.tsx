@@ -3,7 +3,7 @@ import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PersonIcon from "@mui/icons-material/Person";
-import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography, cardActionAreaClasses } from "@mui/material";
+import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
 import type { KeyboardEvent } from "react";
 import { alpha } from "@mui/material/styles";
 import type { KanbanBoardProps, KanbanBoardTranslation, KanbanTask, KanbanTaskPriority } from "./KanbanBoard.types";
@@ -45,6 +45,7 @@ type KanbanBoardCardProps = {
   enableBuiltinDialogs: boolean;
   chipVariant: "outlined" | "filled";
   renderCardContent?: KanbanBoardProps["renderCardContent"];
+  renderCardActions?: KanbanBoardProps["renderCardActions"];
   enableDragAndDrop?: boolean;
   t: Required<KanbanBoardTranslation>;
   onCardClick: (task: KanbanTask) => void;
@@ -62,14 +63,16 @@ export function KanbanBoardCard({
   enableBuiltinDialogs,
   chipVariant,
   renderCardContent,
+  renderCardActions,
   enableDragAndDrop = true,
   t,
   onCardClick,
   isOverlay = false,
 }: KanbanBoardCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: isOverlay || !enableDragAndDrop,
+    attributes: { roleDescription: t.cardRoleDescription },
   });
 
   const style = isOverlay
@@ -81,13 +84,12 @@ export function KanbanBoardCard({
       };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    listeners?.onKeyDown?.(event);
-    // Enter on a button or link inside custom content belongs to that element.
-    const target = event.target as HTMLElement;
-    const onCard = target === event.currentTarget || target.classList.contains(cardActionAreaClasses.root);
-    if (event.key !== "Enter" || event.repeat || isDragging || !onCard) return;
-    event.preventDefault();
-    onCardClick(task);
+    // Keys on a button or link inside custom content belong to that element. Enter is a click (see ButtonBase).
+    if (event.target === event.currentTarget) listeners?.onKeyDown?.(event);
+  };
+  // Space picks up and drops. Without this, ButtonBase would also open the card when the key is released.
+  const handleKeyUp = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === " ") event.preventDefault();
   };
 
   const hasMeta = (showAssignee && !!task.assignee) || (showDueDate && !!task.dueDate);
@@ -113,6 +115,7 @@ export function KanbanBoardCard({
       ].filter(Boolean).join(" ")}
       sx={{
         mb: 1,
+        position: "relative",
         // Border — 1px on all sides, 4px accent on left when applicable
         border: "1px solid",
         borderColor: (isOverdue && !task.color) ? "error.light" : "divider",
@@ -146,17 +149,16 @@ export function KanbanBoardCard({
         }),
         ...(enableDragAndDrop && { "&:active": { cursor: "grabbing" } }),
       }}
-      {...(isOverlay || !enableDragAndDrop ? {} : { ...attributes, ...listeners, onKeyDown: handleKeyDown })}
-      {...(enableDragAndDrop && {
-        onClick: () => !isDragging && onCardClick(task),
-        "aria-label": task.title,
-      })}
     >
       <CardActionArea
         component="div"
         sx={{ cursor: "inherit" }}
-        // Without drag & drop the inner area is the only button, so Enter and Space open the card.
-        {...(!enableDragAndDrop && { onClick: () => onCardClick(task), "aria-label": task.title })}
+        aria-label={task.title}
+        onClick={() => !isDragging && onCardClick(task)}
+        // One button per card: it opens the card and, with drag & drop, is also the handle.
+        {...(isOverlay
+          ? { tabIndex: -1 }
+          : enableDragAndDrop && { ref: setActivatorNodeRef, ...attributes, ...listeners, onKeyDown: handleKeyDown, onKeyUp: handleKeyUp })}
       >
         <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
           {renderCardContent ? renderCardContent(task) : (
@@ -259,6 +261,14 @@ export function KanbanBoardCard({
           )}
         </CardContent>
       </CardActionArea>
+      {renderCardActions && (
+        <Box
+          className={kanbanBoardClasses.cardActions}
+          sx={{ position: "absolute", top: 4, right: 4, cursor: "default" }}
+        >
+          {renderCardActions(task)}
+        </Box>
+      )}
     </Card>
   );
 }

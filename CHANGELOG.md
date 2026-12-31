@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **KanbanBoard — moving can be turned off (`enableDragAndDrop`)**: With `false`, cards cannot be moved by pointer or keyboard. Click and `Enter` still open them. Default `true`.
 - **KanbanBoard — hide column headers (`showColumnHeaders`)**: For several boards that share one header row. Default `true`.
 - **KanbanBoard — column width (`columnMinWidth`, `columnMaxWidth`)**: Default `240` and `320`, as before.
+- **KanbanBoard — fixed order (`enableReordering`)**: With `false`, cards move between columns only and keep the order of `tasks`. Default `true`.
+- **KanbanBoard — controls on a card (`renderCardActions`)**: Your own buttons in the top right corner, e.g. a menu. They neither open nor drag the card.
+- **KanbanBoard — your own data (`KanbanTask.data`)**: The board hands it back in every callback.
+- **KanbanBoard — CSS classes**: `MuiTsKanbanBoard-columnDropTarget` marks the column a card would be dropped into, `MuiTsKanbanBoard-cardActions` wraps your own buttons.
+- **KanbanBoard — screen reader texts**: Instructions and messages while dragging can be translated: `dragInstructions`, `dragPickedUp`, `dragMovedOver`, `dragDropped`, `dragCancelled`, `cardRoleDescription`, `columnCountLabel`.
 
 ### Changed
 
@@ -24,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **KanbanBoard**: New `tasks` that arrive while a card is being dragged are shown after it is dropped. Before, the card jumped back under the pointer. `onTaskMoved` hands over the card as it was when it was picked up.
+- **KanbanBoard**: The text of an empty column is muted again. MUI v9 ignored the old `color` prop.
+- **KanbanBoard**: A card is one stop for the `Tab` key. Before, there were two.
+- **KanbanBoard**: `Space` on a button inside a card no longer picks the card up.
+- **KanbanBoard**: Cards can be dragged into a column that was just added via the built-in UI.
 - **KanbanBoard**: Cancelling a drag with `Escape` puts the card back into its column. Before, it stayed in the column it was hovering over.
 
 ---

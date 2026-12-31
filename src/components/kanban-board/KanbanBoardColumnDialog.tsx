@@ -74,7 +74,7 @@ export function KanbanBoardColumnDialog({ state, t, onAdd, onDelete, onClose }: 
       {hasCards && (
         <DialogContent>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
               {t.columnDeleteCardsWarning.replace("{count}", String(state.cardCount))}
             </Typography>
           </Box>
