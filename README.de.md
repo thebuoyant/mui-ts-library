@@ -559,12 +559,13 @@ Dieses Projekt folgt [Semantic Versioning](https://semver.org/):
 ### [Unveröffentlicht]
 
 **Hinzugefügt**
-- **KanbanBoard — `renderCardContent`, `enableDragAndDrop`, `showColumnHeaders`, `columnMinWidth`, `columnMaxWidth`**: eigener Karteninhalt, Nur-Lese-Modus, ausblendbare Spaltenköpfe und einstellbare Spaltenbreite. Ohne diese Props bleibt alles wie bisher.
+- **KanbanBoard — `renderCardContent`, `enableDragAndDrop`, `showColumnHeaders`, `columnMinWidth`, `columnMaxWidth`, `enableReordering`, `renderCardActions`**: eigener Karteninhalt, Nur-Lese-Modus, ausblendbare Spaltenköpfe und einstellbare Spaltenbreite, feste Reihenfolge und eigene Knöpfe an der Karte. Ansagen für Screenreader sind übersetzbar. Ohne diese Props bleibt alles wie bisher.
 
 **Geändert**
 - **KanbanBoard**: `Enter` öffnet eine fokussierte Karte, die `Leertaste` nimmt sie auf.
 
 **Behoben**
+- **KanbanBoard**: Neue `tasks` unterbrechen das Ziehen nicht mehr, und eine Karte ist nur noch ein `Tab`-Halt statt zwei.
 - **KanbanBoard**: `Escape` beim Ziehen legt die Karte in ihre alte Spalte zurück. Siehe [Vollständiger Changelog](https://github.com/thebuoyant/mui-ts-library/blob/main/CHANGELOG.de.md).
 
 ---

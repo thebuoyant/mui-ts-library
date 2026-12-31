@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy, type SortingStrategy } from "@dnd-kit/sortable";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -21,7 +21,11 @@ type KanbanBoardColumnProps = {
   showSubtasks: boolean;
   chipVariant: "outlined" | "filled";
   renderCardContent: KanbanBoardProps["renderCardContent"];
+  renderCardActions: KanbanBoardProps["renderCardActions"];
   enableDragAndDrop: boolean;
+  enableReordering: boolean;
+  /** The dragged card is over this column. */
+  isDropTarget: boolean;
   showHeader: boolean;
   minWidth: number | string;
   maxWidth: number | string;
@@ -34,6 +38,9 @@ type KanbanBoardColumnProps = {
   onColumnDeleteRequest: (columnId: string) => void;
 };
 
+/** Without reordering, the other cards do not make room for the dragged one. */
+const keepOrder: SortingStrategy = () => null;
+
 export function KanbanBoardColumn({
   column,
   tasks,
@@ -45,7 +52,10 @@ export function KanbanBoardColumn({
   showSubtasks,
   chipVariant,
   renderCardContent,
+  renderCardActions,
   enableDragAndDrop,
+  enableReordering,
+  isDropTarget,
   showHeader,
   minWidth,
   maxWidth,
@@ -57,7 +67,7 @@ export function KanbanBoardColumn({
   onColumnRename,
   onColumnDeleteRequest,
 }: KanbanBoardColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  const { setNodeRef } = useDroppable({ id: column.id });
 
   const [isRenaming, setIsRenaming]   = useState(false);
   const [renameValue, setRenameValue] = useState(column.label);
@@ -87,7 +97,7 @@ export function KanbanBoardColumn({
 
   return (
     <Box
-      className={kanbanBoardClasses.column}
+      className={[kanbanBoardClasses.column, isDropTarget && kanbanBoardClasses.columnDropTarget].filter(Boolean).join(" ")}
       // Without a visible header the label must still name the column.
       {...(!showHeader && { role: "group", "aria-label": column.label })}
       sx={{
@@ -155,7 +165,7 @@ export function KanbanBoardColumn({
                 color: "#fff",
               }),
             }}
-            aria-label={`${tasks.length} cards${column.wipLimit ? ` of ${column.wipLimit} limit` : ""}${tasks.length !== totalCount ? ` (${totalCount} total)` : ""}`}
+            aria-label={`${t.columnCountLabel.replace("{count}", String(tasks.length))}${column.wipLimit ? ` of ${column.wipLimit} limit` : ""}${tasks.length !== totalCount ? ` (${totalCount} total)` : ""}`}
           />
           {enableColumnManagement && !isRenaming && (
             <Box
@@ -182,7 +192,7 @@ export function KanbanBoardColumn({
       )}
 
       {/* Card list — background slightly lighter than cards to create contrast */}
-      <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={tasks.map((t) => t.id)} strategy={enableReordering ? verticalListSortingStrategy : keepOrder}>
         <Box
           ref={setNodeRef}
           className={kanbanBoardClasses.columnBody}
@@ -194,17 +204,16 @@ export function KanbanBoardColumn({
             p: 1,
             minHeight: 80,
             bgcolor: (theme) => {
-              if (isOver) return theme.palette.action.selected;
+              if (isDropTarget) return theme.palette.action.selected;
               return theme.palette.mode === "dark" ? theme.palette.grey[900] : theme.palette.grey[100];
             },
             transition: "background-color 0.15s",
           }}
         >
-          {tasks.length === 0 && !isOver && (
+          {tasks.length === 0 && (
             <Typography
               variant="caption"
-              color="text.disabled"
-              sx={{ display: "block", textAlign: "center", mt: 2 }}
+              sx={{ display: "block", textAlign: "center", mt: 2, color: "text.disabled" }}
             >
               {t.noCardsLabel}
             </Typography>
@@ -221,6 +230,7 @@ export function KanbanBoardColumn({
               enableBuiltinDialogs={enableBuiltinDialogs}
               chipVariant={chipVariant}
               renderCardContent={renderCardContent}
+              renderCardActions={renderCardActions}
               enableDragAndDrop={enableDragAndDrop}
               t={t}
               onCardClick={onCardClick}

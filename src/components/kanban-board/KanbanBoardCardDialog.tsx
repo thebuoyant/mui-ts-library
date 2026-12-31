@@ -170,7 +170,7 @@ export function KanbanBoardCardDialog({ state, columns, t, showSubtasks, onSave,
 
               {showSubtasks && (
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 0.5 }}>
                     {t.dialogFieldSubtasks}
                   </Typography>
                   <Stack spacing={0.25}>

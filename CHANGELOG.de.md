@@ -17,6 +17,11 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **KanbanBoard — Verschieben abschaltbar (`enableDragAndDrop`)**: Mit `false` lassen sich Karten weder mit der Maus noch per Tastatur verschieben. Klick und `Enter` öffnen sie weiterhin. Standard `true`.
 - **KanbanBoard — Spaltenköpfe ausblendbar (`showColumnHeaders`)**: Für mehrere Boards mit einer gemeinsamen Kopfzeile. Standard `true`.
 - **KanbanBoard — Spaltenbreite (`columnMinWidth`, `columnMaxWidth`)**: Standard `240` und `320`, wie bisher.
+- **KanbanBoard — feste Reihenfolge (`enableReordering`)**: Mit `false` wechseln Karten nur die Spalte und behalten die Reihenfolge von `tasks`. Standard `true`.
+- **KanbanBoard — Bedienelemente an der Karte (`renderCardActions`)**: Eigene Knöpfe oben rechts, z. B. ein Menü. Sie öffnen und verschieben die Karte nicht.
+- **KanbanBoard — eigene Daten (`KanbanTask.data`)**: Das Board gibt sie in jedem Callback zurück.
+- **KanbanBoard — CSS-Klassen**: `MuiTsKanbanBoard-columnDropTarget` kennzeichnet die Spalte, in der die Karte landen würde, `MuiTsKanbanBoard-cardActions` umschließt eigene Knöpfe.
+- **KanbanBoard — Texte für Screenreader**: Anleitung und Ansagen beim Verschieben sind übersetzbar: `dragInstructions`, `dragPickedUp`, `dragMovedOver`, `dragDropped`, `dragCancelled`, `cardRoleDescription`, `columnCountLabel`.
 
 ### Geändert
 
@@ -24,6 +29,11 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Behoben
 
+- **KanbanBoard**: Neue `tasks`, die während des Ziehens eintreffen, erscheinen erst nach dem Ablegen. Bisher sprang die Karte unter dem Mauszeiger zurück. `onTaskMoved` übergibt die Karte so, wie sie beim Aufnehmen war.
+- **KanbanBoard**: Der Text einer leeren Spalte ist wieder gedämpft. MUI v9 beachtete die alte `color`-Prop nicht.
+- **KanbanBoard**: Eine Karte ist nur noch ein Halt für die `Tab`-Taste. Bisher waren es zwei.
+- **KanbanBoard**: Die `Leertaste` auf einem Knopf in einer Karte nimmt die Karte nicht mehr auf.
+- **KanbanBoard**: Karten lassen sich auch in eine Spalte ziehen, die gerade erst über die eingebaute Oberfläche dazukam.
 - **KanbanBoard**: Bricht man das Ziehen mit `Escape` ab, liegt die Karte wieder in ihrer alten Spalte. Bisher blieb sie in der Spalte, über der sie gerade war.
 
 ---

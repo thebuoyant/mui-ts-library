@@ -693,14 +693,13 @@ function mockLayout() {
   });
 }
 
-const cardOf = (title: string) =>
-  screen.getAllByText(title)[0].closest(".MuiTsKanbanBoard-card") as HTMLElement;
+const buttonOf = (title: string) => screen.getAllByRole("button", { name: title })[0];
 
 /** Lets dnd-kit attach its listeners and measure. */
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
 
 async function press(target: Element | Document, code: string) {
-  fireEvent.keyDown(target, { code, key: code });
+  fireEvent.keyDown(target, { code, key: code === "Space" ? " " : code });
   await settle();
 }
 
@@ -712,7 +711,7 @@ describe("KanbanBoard — drag & drop", () => {
   it("moves a card to the next column by keyboard", async () => {
     const onTaskMoved = vi.fn();
     render(<KanbanBoard columns={COLUMNS} tasks={TASKS} onTaskMoved={onTaskMoved} />);
-    await press(cardOf("Task Alpha"), "Space");
+    await press(buttonOf("Task Alpha"), "Space");
     await press(document, "ArrowRight");
     await press(document, "Space");
 
@@ -726,10 +725,13 @@ describe("KanbanBoard — drag & drop", () => {
     const onTaskMoved = vi.fn();
     const onTasksChange = vi.fn();
     render(<KanbanBoard columns={COLUMNS} tasks={TASKS} {...{ onTaskMoved, onTasksChange }} />);
-    await press(cardOf("Task Alpha"), "Space");
+    await press(buttonOf("Task Alpha"), "Space");
     await press(document, "ArrowRight");
     expect(within(getColumn("In Progress")).getByText("Task Alpha")).toBeInTheDocument();
+    expect(getColumn("In Progress")).toHaveClass("MuiTsKanbanBoard-columnDropTarget");
+    expect(getColumn("To Do")).not.toHaveClass("MuiTsKanbanBoard-columnDropTarget");
     await press(document, "Escape");
+    expect(getColumn("In Progress")).not.toHaveClass("MuiTsKanbanBoard-columnDropTarget");
 
     expect(within(getColumn("To Do")).getByText("Task Alpha")).toBeInTheDocument();
     expect(within(getColumn("In Progress")).queryByText("Task Alpha")).not.toBeInTheDocument();
@@ -744,7 +746,7 @@ describe("KanbanBoard — drag & drop", () => {
     render(
       <KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} {...{ onTaskMoved, onCardClick }} />,
     );
-    await press(cardOf("Task Alpha"), "Enter");
+    await press(buttonOf("Task Alpha"), "Enter");
     expect(onCardClick).toHaveBeenCalledTimes(1);
     expect(onCardClick).toHaveBeenCalledWith(TASKS[0]);
 
@@ -760,9 +762,9 @@ describe("KanbanBoard — drag & drop", () => {
     render(
       <KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} {...{ onTaskMoved, onCardClick }} />,
     );
-    await press(cardOf("Task Alpha"), "Space");
+    await press(buttonOf("Task Alpha"), "Space");
     await press(document, "ArrowRight");
-    await press(cardOf("Task Alpha"), "Enter");
+    await press(buttonOf("Task Alpha"), "Enter");
     expect(onTaskMoved).toHaveBeenCalledTimes(1);
     expect(onCardClick).not.toHaveBeenCalled();
   });
@@ -780,6 +782,117 @@ describe("KanbanBoard — drag & drop", () => {
     );
     await press(screen.getByText("Call Task Alpha"), "Enter");
     expect(onCardClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("KanbanBoard — while dragging", () => {
+  let layout: ReturnType<typeof mockLayout>;
+  beforeEach(() => { layout = mockLayout(); });
+  afterEach(() => { layout.mockRestore(); });
+  const renamed = TASKS.map((task) => (task.id === "1" ? { ...task, title: "Task Alpha", data: "new" } : { ...task, title: `${task.title}!` }));
+  const old = TASKS.map((task) => ({ ...task, data: "old" }));
+
+  it("keeps new tasks back until the card is dropped, and hands over the card as it was picked up", async () => {
+    const onTaskMoved = vi.fn();
+    const board = (tasks: KanbanTask[]) => <KanbanBoard columns={COLUMNS} {...{ tasks, onTaskMoved }} />;
+    const { rerender } = render(board(old));
+    await press(buttonOf("Task Alpha"), "Space");
+    await press(document, "ArrowRight");
+    rerender(board(renamed));
+    expect(within(getColumn("In Progress")).getByText("Task Alpha")).toBeInTheDocument();
+    expect(screen.getByText("Task Beta")).toBeInTheDocument();
+    await press(document, "Space");
+
+    expect(screen.getByText("Task Beta!")).toBeInTheDocument();
+    expect(within(getColumn("In Progress")).getByText("Task Alpha")).toBeInTheDocument();
+    expect(onTaskMoved).toHaveBeenCalledTimes(1);
+    expect(onTaskMoved).toHaveBeenCalledWith(expect.objectContaining({ id: "1", data: "old" }), "todo", "in-progress");
+  });
+
+  it("shows the new tasks after the drag was cancelled", async () => {
+    const { rerender } = render(<KanbanBoard columns={COLUMNS} tasks={old} />);
+    await press(buttonOf("Task Alpha"), "Space");
+    await press(document, "ArrowRight");
+    rerender(<KanbanBoard columns={COLUMNS} tasks={renamed} />);
+    await press(document, "Escape");
+    expect(screen.getByText("Task Beta!")).toBeInTheDocument();
+    expect(within(getColumn("To Do")).getByText("Task Alpha")).toBeInTheDocument();
+  });
+
+  it("does not report a card that disappeared meanwhile", async () => {
+    const onTaskMoved = vi.fn();
+    const { rerender } = render(<KanbanBoard columns={COLUMNS} tasks={old} onTaskMoved={onTaskMoved} />);
+    await press(buttonOf("Task Alpha"), "Space");
+    await press(document, "ArrowRight");
+    rerender(<KanbanBoard columns={COLUMNS} tasks={old.slice(1)} onTaskMoved={onTaskMoved} />);
+    await press(document, "Space");
+    expect(onTaskMoved).not.toHaveBeenCalled();
+    expect(within(getColumn("In Progress")).queryByText("Task Alpha")).not.toBeInTheDocument();
+  });
+
+  it("does not open the card when Space is released", async () => {
+    const onCardClick = vi.fn();
+    render(<KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} onCardClick={onCardClick} />);
+    await press(buttonOf("Task Alpha"), "Space");
+    await press(document, "Space");
+    fireEvent.keyUp(buttonOf("Task Alpha"), { key: " ", code: "Space" });
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
+
+  it("announces moves in the given language", async () => {
+    render(
+      <KanbanBoard
+        columns={COLUMNS}
+        tasks={TASKS}
+        translation={{ cardRoleDescription: "Karte", dragPickedUp: "{title} aus {column} aufgenommen.", dragDropped: "{title} liegt in {column}." }}
+      />,
+    );
+    expect(buttonOf("Task Alpha")).toHaveAttribute("aria-roledescription", "Karte");
+    await press(buttonOf("Task Alpha"), "Space");
+    expect(screen.getByRole("status")).toHaveTextContent("Task Alpha aus To Do aufgenommen.");
+    await press(document, "ArrowRight");
+    await press(document, "Space");
+    expect(screen.getByRole("status")).toHaveTextContent("Task Alpha liegt in In Progress.");
+  });
+});
+
+describe("KanbanBoard — enableReordering={false}", () => {
+  it("keeps the order of the tasks", async () => {
+    const layout = mockLayout();
+    const onTasksChange = vi.fn();
+    const tasks: KanbanTask[] = ["A", "B", "C"].map((title) => ({ id: title, title, status: "todo" }));
+    render(<KanbanBoard columns={COLUMNS} enableReordering={false} {...{ tasks, onTasksChange }} />);
+    await press(buttonOf("A"), "Space");
+    await press(document, "ArrowDown");
+    await press(document, "Space");
+    expect(onTasksChange.mock.lastCall?.[0].map(({ id }: KanbanTask) => id)).toEqual(["A", "B", "C"]);
+    layout.mockRestore();
+  });
+});
+
+describe("KanbanBoard — renderCardActions", () => {
+  it("adds controls next to the card's button that neither open nor drag it", async () => {
+    const onCardClick = vi.fn();
+    render(
+      <KanbanBoard
+        columns={COLUMNS}
+        tasks={TASKS}
+        enableBuiltinDialogs={false}
+        onCardClick={onCardClick}
+        renderCardActions={(task) => <button type="button">{`Menu ${task.title}`}</button>}
+      />,
+    );
+    const menu = screen.getByRole("button", { name: "Menu Task Alpha" });
+    expect(buttonOf("Task Alpha")).not.toContainElement(menu);
+    fireEvent.click(menu);
+    await press(menu, "Space");
+    expect(onCardClick).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+  });
+
+  it("has one button per card", () => {
+    render(<KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} />);
+    expect(screen.getAllByRole("button", { name: "Task Alpha" })).toHaveLength(1);
   });
 });
 
@@ -825,7 +938,7 @@ describe("KanbanBoard — enableDragAndDrop={false}", () => {
         {...{ onTaskMoved, onCardClick }}
       />,
     );
-    expect(cardOf("Task Alpha")).not.toHaveAttribute("aria-roledescription");
+    expect(buttonOf("Task Alpha")).not.toHaveAttribute("aria-roledescription");
     const button = screen.getByRole("button", { name: "Task Alpha" });
     await press(button, "Space");
     await press(document, "ArrowRight");

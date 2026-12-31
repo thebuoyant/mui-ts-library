@@ -7,15 +7,17 @@ import {
   closestCorners,
   useSensor,
   useSensors,
+  type Announcements,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import { Box, Button, InputAdornment, TextField } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KanbanColumn, KanbanTask } from "./KanbanBoard.types";
 import { DEFAULT_KANBAN_BOARD_TRANSLATION, type KanbanBoardProps } from "./KanbanBoard.types";
 import { KanbanBoardCard } from "./KanbanBoardCard";
@@ -57,7 +59,9 @@ export function KanbanBoard({
   showSearchField    = false,
   filterText         = "",
   renderCardContent,
+  renderCardActions,
   enableDragAndDrop  = true,
+  enableReordering   = true,
   showColumnHeaders  = true,
   columnMinWidth     = 240,
   columnMaxWidth     = 320,
@@ -69,7 +73,23 @@ export function KanbanBoard({
 
   // Internal task list — kept in sync with prop, used for optimistic DnD updates.
   const [internalTasks, setInternalTasks] = useState<KanbanTask[]>(tasks);
-  useEffect(() => { setInternalTasks(tasks); }, [tasks]);
+  // While a card is being dragged, new tasks wait until it is dropped. Otherwise the card would jump
+  // out from under the pointer.
+  const isDraggingRef    = useRef(false);
+  const missedUpdateRef  = useRef(false);
+  useEffect(() => {
+    if (isDraggingRef.current) missedUpdateRef.current = true;
+    else setInternalTasks(tasks);
+  }, [tasks]);
+
+  /** Ends a drag. Returns the tasks that arrived meanwhile, or null if there were none. */
+  function endDrag(): KanbanTask[] | null {
+    const missed = missedUpdateRef.current;
+    isDraggingRef.current   = false;
+    missedUpdateRef.current = false;
+    setActiveTask(null);
+    return missed ? tasks : null;
+  }
 
   // Internal column list — managed for add / rename / delete operations.
   const [internalColumns, setInternalColumns] = useState<KanbanColumn[]>(columns);
@@ -88,6 +108,7 @@ export function KanbanBoard({
   // ── Drag handlers ────────────────────────────────────────────────────────────
 
   function handleDragStart({ active }: DragStartEvent) {
+    isDraggingRef.current = true;
     setActiveTask(internalTasks.find((t) => t.id === active.id) ?? null);
   }
 
@@ -101,7 +122,7 @@ export function KanbanBoard({
     if (!activeTask) return;
 
     // overId is either a column id or another task id
-    const targetColumn = columns.find((c) => c.id === overId);
+    const targetColumn = internalColumns.find((c) => c.id === overId);
     const overTask     = internalTasks.find((t) => t.id === overId);
     const targetColumnId = targetColumn?.id ?? overTask?.status;
 
@@ -117,7 +138,8 @@ export function KanbanBoard({
     // Capture the original column before clearing activeTask — it's the source
     // of truth for fromColumnId since handleDragOver may have already mutated status.
     const fromColumnId = activeTask?.status;
-    setActiveTask(null);
+    const toColumnId   = internalTasks.find((t) => t.id === active.id)?.status;
+    const newer        = endDrag();
 
     if (!over) {
       setInternalTasks(tasks); // revert
@@ -127,14 +149,18 @@ export function KanbanBoard({
     const activeId = active.id as string;
     const overId   = over.id   as string;
 
-    const activeIndex = internalTasks.findIndex((t) => t.id === activeId);
-    const overIndex   = internalTasks.findIndex((t) => t.id === overId);
+    // Tasks that arrived during the drag, with the dragged card in its new column.
+    const current = newer
+      ? newer.map((t) => t.id === activeId && toColumnId ? { ...t, status: toColumnId } : t)
+      : internalTasks;
+    const activeIndex = current.findIndex((t) => t.id === activeId);
+    const overIndex   = current.findIndex((t) => t.id === overId);
 
     let finalTasks: KanbanTask[];
-    if (activeIndex !== -1 && overIndex !== -1 && activeIndex !== overIndex) {
-      finalTasks = arrayMove(internalTasks, activeIndex, overIndex);
+    if (enableReordering && activeIndex !== -1 && overIndex !== -1 && activeIndex !== overIndex) {
+      finalTasks = arrayMove(current, activeIndex, overIndex);
     } else {
-      finalTasks = [...internalTasks];
+      finalTasks = [...current];
     }
 
     setInternalTasks(finalTasks);
@@ -142,8 +168,10 @@ export function KanbanBoard({
 
     // Fire only when the card crossed a column boundary (not for in-column reorder).
     if (fromColumnId) {
-      const movedTask = finalTasks.find((t) => t.id === activeId);
-      if (movedTask && movedTask.status !== fromColumnId) {
+      // As it was when it was picked up: only then can a consumer notice that somebody else changed it.
+      const movedTask = internalTasks.find((t) => t.id === activeId);
+      const stillThere = finalTasks.some((t) => t.id === activeId);
+      if (movedTask && stillThere && movedTask.status !== fromColumnId) {
         onTaskMoved?.(movedTask, fromColumnId, movedTask.status);
       }
     }
@@ -152,12 +180,42 @@ export function KanbanBoard({
   /** Escape: handleDragOver has already changed the status, so put the card back into its column. */
   function handleDragCancel() {
     const cancelled = activeTask;
-    setActiveTask(null);
+    const newer = endDrag();
+    if (newer) {
+      setInternalTasks(newer);
+      return;
+    }
     if (!cancelled) return;
     setInternalTasks((prev) =>
       prev.map((t) => t.id === cancelled.id ? { ...t, status: cancelled.status } : t),
     );
   }
+
+  // ── Screen reader messages ───────────────────────────────────────
+
+  // The column named last. Only a new one is worth a message, otherwise "over" would drown out "picked up".
+  const announcedColumnRef = useRef<string | undefined>(undefined);
+
+  /** `overId`: a column or a card in it. */
+  function announce(message: string, taskId: UniqueIdentifier, overId: UniqueIdentifier | undefined) {
+    const columnId = internalTasks.find((t) => t.id === overId)?.status ?? overId;
+    const column   = internalColumns.find((c) => c.id === columnId);
+    const title    = internalTasks.find((t) => t.id === taskId)?.title ?? "";
+    announcedColumnRef.current = column?.id;
+    return message.replace("{title}", () => title).replace("{column}", () => column?.label ?? "");
+  }
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => announce(t.dragPickedUp, active.id, active.id),
+    onDragOver:  ({ active, over }) => {
+      const before = announcedColumnRef.current;
+      if (!over) return undefined;
+      const message = announce(t.dragMovedOver, active.id, over.id);
+      return announcedColumnRef.current === before ? undefined : message;
+    },
+    onDragEnd:    ({ active, over }) => announce(t.dragDropped, active.id, over?.id ?? activeTask?.status),
+    onDragCancel: ({ active }) => announce(t.dragCancelled, active.id, activeTask?.status),
+  };
 
   // ── Dialog handlers ───────────────────────────────────────────────────────────
 
@@ -284,6 +342,7 @@ export function KanbanBoard({
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
+        accessibility={{ announcements, screenReaderInstructions: { draggable: t.dragInstructions } }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
@@ -317,7 +376,10 @@ export function KanbanBoard({
                 showSubtasks={showSubtasks}
                 chipVariant={chipVariant}
                 renderCardContent={renderCardContent}
+                renderCardActions={renderCardActions}
                 enableDragAndDrop={enableDragAndDrop}
+                enableReordering={enableReordering}
+                isDropTarget={activeTask !== null && allColumnTasks.some((t) => t.id === activeTask.id)}
                 showHeader={showColumnHeaders}
                 minWidth={columnMinWidth}
                 maxWidth={columnMaxWidth}
@@ -369,6 +431,7 @@ export function KanbanBoard({
               enableBuiltinDialogs={false}
               chipVariant={chipVariant}
               renderCardContent={renderCardContent}
+              renderCardActions={renderCardActions}
               t={t}
               onCardClick={() => {}}
               isOverlay

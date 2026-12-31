@@ -82,6 +82,8 @@ Jede Drag-and-Drop-Aktion sowie jedes Hinzufügen, Bearbeiten und Löschen ruft 
 | `chipVariant` | `"outlined" \| "filled"` | `"outlined"` | MUI-Chip-Variante für Zuständige-Person- und Fälligkeitsdatum-Chips. `"outlined"` = dezenter Rahmen; `"filled"` = solider Hintergrund. |
 | `renderCardContent` | `(task: KanbanTask) => ReactNode` | — | Ersetzt alles innerhalb der Karte (Titel, Punkt, Chips, Fortschrittsbalken) durch eigenen Inhalt. Rahmen, `task.color`, Drag & Drop und Klick bleiben. |
 | `enableDragAndDrop` | `boolean` | `true` | Mit `false` lassen sich Karten nicht verschieben, weder mit der Maus noch per Tastatur. Klick und `Enter` öffnen die Karte weiterhin. |
+| `enableReordering` | `boolean` | `true` | Mit `false` wechseln Karten nur die Spalte und behalten die Reihenfolge von `tasks`. Sinnvoll, wenn sie z. B. nach Termin sortiert sind. |
+| `renderCardActions` | `(task) => ReactNode` | — | Eigene Knöpfe oben rechts an der Karte, z. B. ein Menü. Sie öffnen und verschieben die Karte nicht. |
 | `showColumnHeaders` | `boolean` | `true` | Mit `false` werden die Spaltenköpfe ausgeblendet. Für Screenreader behält jede Spalte ihren Namen. |
 | `columnMinWidth` | `number \| string` | `240` | Kleinste Breite einer Spalte. Zahl = Pixel, sonst beliebige CSS-Länge. |
 | `columnMaxWidth` | `number \| string` | `320` | Größte Breite einer Spalte. Mit `"none"` füllen die Spalten das Board aus. |
@@ -104,6 +106,7 @@ type KanbanTask = {
   dueDate?:     Date;                // wird als Chip auf der Karte angezeigt
   priority?:    KanbanTaskPriority;  // farbiger Punkt neben dem Titel
   subtasks?:    KanbanSubtask[];     // Checkliste — Fortschrittsbalken auf der Karte
+  data?:        unknown;             // eigene Daten — kommen in jedem Callback zurück
 };
 
 type KanbanTaskPriority = "low" | "medium" | "high" | "critical";
@@ -522,6 +525,13 @@ Der `dialogDeleteConfirm`-String unterstützt den Platzhalter `{title}` — er w
 | `columnDeleteCardsWarning` | `'{count} card(s) in this column will also be deleted.'` | Warnzeile wenn die Spalte Karten enthält — `{count}` wird durch die Anzahl ersetzt |
 | `columnRenameTooltip` | `"Rename"` | Tooltip des ✏️-Umbenennen-Icons im Spalten-Header |
 | `columnDeleteTooltip` | `"Delete column"` | Tooltip des 🗑️-Löschen-Icons im Spalten-Header |
+| `columnCountLabel` | `"{count} cards"` | Anzahl der Karten im Spalten-Header, für Screenreader |
+| `cardRoleDescription` | `"card"` | Was eine Karte ist, für Screenreader |
+| `dragInstructions` | `"Press Enter to open the card. …"` | Anleitung zum Verschieben, für Screenreader |
+| `dragPickedUp` | `"Picked up {title} in column {column}."` | Ansage beim Aufnehmen |
+| `dragMovedOver` | `"{title} is over column {column}."` | Ansage bei jeder neuen Spalte |
+| `dragDropped` | `"{title} was dropped in column {column}."` | Ansage beim Ablegen |
+| `dragCancelled` | `"Cancelled. {title} is back in column {column}."` | Ansage beim Abbrechen |
 
 ---
 
@@ -541,6 +551,8 @@ import { kanbanBoardClasses } from "mui-ts-library";
 // kanbanBoardClasses.card         → "MuiTsKanbanBoard-card"
 // kanbanBoardClasses.cardTitle    → "MuiTsKanbanBoard-cardTitle"
 // kanbanBoardClasses.cardMeta     → "MuiTsKanbanBoard-cardMeta"
+// kanbanBoardClasses.cardActions  → "MuiTsKanbanBoard-cardActions"
+// kanbanBoardClasses.columnDropTarget → "MuiTsKanbanBoard-columnDropTarget"
 // kanbanBoardClasses.cardAssignee     → "MuiTsKanbanBoard-cardAssignee"
 // kanbanBoardClasses.cardDueDate      → "MuiTsKanbanBoard-cardDueDate"
 // kanbanBoardClasses.cardPriorityDot  → "MuiTsKanbanBoard-cardPriorityDot"

@@ -24,6 +24,8 @@ export const kanbanBoardClasses = {
   columns:      "MuiTsKanbanBoard-columns",
   /** One column (wrapper for header + body + add button). */
   column:       "MuiTsKanbanBoard-column",
+  /** Added to the column a card would be dropped into right now. */
+  columnDropTarget: "MuiTsKanbanBoard-columnDropTarget",
   /** The colored top bar of a column containing title and card count. */
   columnHeader: "MuiTsKanbanBoard-columnHeader",
   /** The column title text inside the header. */
@@ -38,6 +40,8 @@ export const kanbanBoardClasses = {
   cardTitle:    "MuiTsKanbanBoard-cardTitle",
   /** The row below the title that holds assignee and due date. */
   cardMeta:     "MuiTsKanbanBoard-cardMeta",
+  /** The wrapper around `renderCardActions` in the top right corner of a card. */
+  cardActions:  "MuiTsKanbanBoard-cardActions",
   /** The assignee label on a card. */
   cardAssignee: "MuiTsKanbanBoard-cardAssignee",
   /** The due date label on a card. */

@@ -22,6 +22,8 @@ export type KanbanTask = {
   priority?: KanbanTaskPriority;
   /** Optional checklist items — shown as a progress bar on the card and a checklist in the edit dialog. */
   subtasks?: KanbanSubtask[];
+  /** Your own data. The board never reads it and hands it back in every callback. */
+  data?: unknown;
 };
 
 export type KanbanColumn = {
@@ -70,6 +72,17 @@ export type KanbanBoardTranslation = {
   columnRenameTooltip: string;
   /** Tooltip on the delete icon in the column header. */
   columnDeleteTooltip: string;
+  /** Screen readers: number of cards in a column. "{count}" → visible cards. */
+  columnCountLabel: string;
+  /** Screen readers: what a card is, read after its name. */
+  cardRoleDescription: string;
+  /** Screen readers: how to move a card, read when a card gets focus. */
+  dragInstructions: string;
+  /** Screen readers: a card was picked up. "{title}" and "{column}" are replaced, also in the three below. */
+  dragPickedUp: string;
+  dragMovedOver: string;
+  dragDropped: string;
+  dragCancelled: string;
 };
 
 export const DEFAULT_KANBAN_BOARD_TRANSLATION: Required<KanbanBoardTranslation> = {
@@ -97,6 +110,13 @@ export const DEFAULT_KANBAN_BOARD_TRANSLATION: Required<KanbanBoardTranslation> 
   columnDeleteCardsWarning: '{count} card(s) in this column will also be deleted.',
   columnRenameTooltip:      "Rename",
   columnDeleteTooltip:      "Delete column",
+  columnCountLabel:         "{count} cards",
+  cardRoleDescription:      "card",
+  dragInstructions:         "Press Enter to open the card. Press Space to pick it up, move it with the arrow keys, drop it with Space or cancel with Escape.",
+  dragPickedUp:             "Picked up {title} in column {column}.",
+  dragMovedOver:            "{title} is over column {column}.",
+  dragDropped:              "{title} was dropped in column {column}.",
+  dragCancelled:            "Cancelled. {title} is back in column {column}.",
 };
 
 export type KanbanBoardProps = {
@@ -128,6 +148,7 @@ export type KanbanBoardProps = {
    * NOT fired for in-column reordering or dialog-based status changes — use
    * `onTaskUpdated` for those. Carries the full updated task plus both column ids
    * so consumers can issue a targeted API call without diffing the full list.
+   * If `tasks` changed while the card was being dragged, the card is passed as it was when it was picked up.
    */
   onTaskMoved?: (task: KanbanTask, fromColumnId: string, toColumnId: string) => void;
   /**
@@ -207,6 +228,17 @@ export type KanbanBoardProps = {
    * Cards stay clickable. For a fully read-only board also set `enableBuiltinDialogs={false}`.
    */
   enableDragAndDrop?: boolean;
+  /**
+   * When `false`, cards move between columns only and always keep the order of `tasks` (default: `true`).
+   * Use it when the order has a meaning of its own, e.g. sorted by due date.
+   */
+  enableReordering?: boolean;
+  /**
+   * Extra controls in the top right corner of a card, e.g. a menu button.
+   * They are placed next to the card's own button, not inside it, so both stay reachable by keyboard and
+   * screen reader. Clicking them neither opens nor drags the card. Leave room for them in `renderCardContent`.
+   */
+  renderCardActions?: (task: KanbanTask) => ReactNode;
   /**
    * When `false`, the column headers (title, count, rename / delete) are hidden (default: `true`).
    * Useful for several boards below each other that share one header row.
