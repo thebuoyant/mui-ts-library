@@ -20,7 +20,7 @@
 - **Drag & Drop** (via `@dnd-kit`): Karte greifen und in eine beliebige Spalte ziehen. Neuordnung innerhalb einer Spalte wird ebenfalls unterstützt.
 - **Eingebaute Dialoge**: Klick auf eine Karte öffnet den Bearbeiten-Dialog; Klick auf „+ Karte hinzufügen" in einer Spalte öffnet den Hinzufügen-Dialog. Ein Lösch-Bestätigungsdialog ist über den Bearbeiten-Dialog erreichbar.
 - **WIP-Limits**: `wipLimit` an einer Spalte setzen — der Anzahl-Chip wird rot, wenn das Limit überschritten wird.
-- **Tastatur-Sensor**: Karten sind auch per Tastatur zugänglich (`Leertaste` zum Aufnehmen, Pfeiltasten zur Navigation, `Leertaste`/`Enter` zum Ablegen).
+- **Tastatur-Sensor**: Karten sind auch per Tastatur zugänglich (`Enter` öffnet eine Karte, `Leertaste` nimmt sie auf, Pfeiltasten bewegen sie, `Leertaste`/`Enter` legt sie ab, `Escape` legt sie zurück).
 
 ---
 

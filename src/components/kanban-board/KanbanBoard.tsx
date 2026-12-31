@@ -1,6 +1,7 @@
 import {
   DndContext,
   DragOverlay,
+  KeyboardCode,
   KeyboardSensor,
   PointerSensor,
   closestCorners,
@@ -24,6 +25,13 @@ import type { KanbanColumnDialogState } from "./KanbanBoardColumnDialog";
 import { KanbanBoardColumnDialog } from "./KanbanBoardColumnDialog";
 import { KanbanBoardColumn } from "./KanbanBoardColumn";
 import { kanbanBoardClasses } from "./kanbanBoardClasses";
+
+// Only Space picks a card up. Enter opens it (see KanbanBoardCard), but still drops a card that is being moved.
+const KEYBOARD_CODES = {
+  start: [KeyboardCode.Space],
+  cancel: [KeyboardCode.Esc],
+  end: [KeyboardCode.Space, KeyboardCode.Enter, KeyboardCode.Tab],
+};
 
 export function KanbanBoard({
   tasks,
@@ -74,7 +82,7 @@ export function KanbanBoard({
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: KEYBOARD_CODES }),
   );
 
   // ── Drag handlers ────────────────────────────────────────────────────────────

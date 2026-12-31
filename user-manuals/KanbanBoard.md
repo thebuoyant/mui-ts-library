@@ -20,7 +20,7 @@ The `KanbanBoard` renders a horizontal row of columns, each containing a list of
 - **Drag and drop** (powered by `@dnd-kit`): grab a card and drop it into any column. In-column reordering is also supported.
 - **Built-in dialogs**: click a card to open the Edit dialog; click "+ Add card" in a column to open the Add dialog. A Delete confirmation is reachable from the Edit dialog.
 - **WIP limits**: set `wipLimit` on a column — the count chip turns red when the limit is exceeded.
-- **Keyboard sensor**: cards are also accessible via keyboard (`Space` to pick up, arrow keys to navigate, `Space`/`Enter` to drop).
+- **Keyboard sensor**: cards are also accessible via keyboard (`Enter` opens a card, `Space` picks it up, arrow keys move it, `Space`/`Enter` drops it, `Escape` puts it back).
 
 ---
 

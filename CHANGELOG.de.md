@@ -18,6 +18,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **KanbanBoard — Spaltenköpfe ausblendbar (`showColumnHeaders`)**: Für mehrere Boards mit einer gemeinsamen Kopfzeile. Standard `true`.
 - **KanbanBoard — Spaltenbreite (`columnMinWidth`, `columnMaxWidth`)**: Standard `240` und `320`, wie bisher.
 
+### Geändert
+
+- **KanbanBoard**: `Enter` auf einer fokussierten Karte öffnet sie jetzt. Bisher startete die Taste das Ziehen, genau wie die `Leertaste`, Karten ließen sich also per Tastatur nicht öffnen. Die `Leertaste` nimmt weiter auf, `Enter` legt weiter ab.
+
 ### Behoben
 
 - **KanbanBoard**: Bricht man das Ziehen mit `Escape` ab, liegt die Karte wieder in ihrer alten Spalte. Bisher blieb sie in der Spalte, über der sie gerade war.

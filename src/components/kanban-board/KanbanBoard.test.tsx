@@ -737,6 +737,50 @@ describe("KanbanBoard — drag & drop", () => {
     expect(onTaskMoved).not.toHaveBeenCalled();
     expect(onTasksChange).not.toHaveBeenCalled();
   });
+
+  it("opens a card with Enter instead of picking it up", async () => {
+    const onTaskMoved = vi.fn();
+    const onCardClick = vi.fn();
+    render(
+      <KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} {...{ onTaskMoved, onCardClick }} />,
+    );
+    await press(cardOf("Task Alpha"), "Enter");
+    expect(onCardClick).toHaveBeenCalledTimes(1);
+    expect(onCardClick).toHaveBeenCalledWith(TASKS[0]);
+
+    await press(document, "ArrowRight");
+    await press(document, "Enter");
+    expect(onTaskMoved).not.toHaveBeenCalled();
+    expect(within(getColumn("To Do")).getByText("Task Alpha")).toBeInTheDocument();
+  });
+
+  it("still drops a picked-up card with Enter and does not open it", async () => {
+    const onTaskMoved = vi.fn();
+    const onCardClick = vi.fn();
+    render(
+      <KanbanBoard columns={COLUMNS} tasks={TASKS} enableBuiltinDialogs={false} {...{ onTaskMoved, onCardClick }} />,
+    );
+    await press(cardOf("Task Alpha"), "Space");
+    await press(document, "ArrowRight");
+    await press(cardOf("Task Alpha"), "Enter");
+    expect(onTaskMoved).toHaveBeenCalledTimes(1);
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
+
+  it("leaves Enter to a button inside the card", async () => {
+    const onCardClick = vi.fn();
+    render(
+      <KanbanBoard
+        columns={COLUMNS}
+        tasks={TASKS}
+        enableBuiltinDialogs={false}
+        onCardClick={onCardClick}
+        renderCardContent={(task) => <button type="button">{`Call ${task.title}`}</button>}
+      />,
+    );
+    await press(screen.getByText("Call Task Alpha"), "Enter");
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
 });
 
 // ── Custom cards, read-only, headers, column width ────────────────────────────

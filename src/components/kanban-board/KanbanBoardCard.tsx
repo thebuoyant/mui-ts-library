@@ -3,7 +3,8 @@ import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PersonIcon from "@mui/icons-material/Person";
-import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
+import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography, cardActionAreaClasses } from "@mui/material";
+import type { KeyboardEvent } from "react";
 import { alpha } from "@mui/material/styles";
 import type { KanbanBoardProps, KanbanBoardTranslation, KanbanTask, KanbanTaskPriority } from "./KanbanBoard.types";
 import { kanbanBoardClasses } from "./kanbanBoardClasses";
@@ -79,6 +80,16 @@ export function KanbanBoardCard({
         opacity: isDragging ? 0 : 1,
       };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    listeners?.onKeyDown?.(event);
+    // Enter on a button or link inside custom content belongs to that element.
+    const target = event.target as HTMLElement;
+    const onCard = target === event.currentTarget || target.classList.contains(cardActionAreaClasses.root);
+    if (event.key !== "Enter" || event.repeat || isDragging || !onCard) return;
+    event.preventDefault();
+    onCardClick(task);
+  };
+
   const hasMeta = (showAssignee && !!task.assignee) || (showDueDate && !!task.dueDate);
   const hasSubtasks = showSubtasks && !!task.subtasks?.length;
   const subtaskTotal = task.subtasks?.length ?? 0;
@@ -135,7 +146,7 @@ export function KanbanBoardCard({
         }),
         ...(enableDragAndDrop && { "&:active": { cursor: "grabbing" } }),
       }}
-      {...(isOverlay || !enableDragAndDrop ? {} : { ...attributes, ...listeners })}
+      {...(isOverlay || !enableDragAndDrop ? {} : { ...attributes, ...listeners, onKeyDown: handleKeyDown })}
       {...(enableDragAndDrop && {
         onClick: () => !isDragging && onCardClick(task),
         "aria-label": task.title,

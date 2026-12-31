@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **KanbanBoard — hide column headers (`showColumnHeaders`)**: For several boards that share one header row. Default `true`.
 - **KanbanBoard — column width (`columnMinWidth`, `columnMaxWidth`)**: Default `240` and `320`, as before.
 
+### Changed
+
+- **KanbanBoard**: `Enter` on a focused card now opens it. Before, it started a drag, just like `Space`, so cards could not be opened by keyboard. `Space` still picks a card up, `Enter` still drops it.
+
 ### Fixed
 
 - **KanbanBoard**: Cancelling a drag with `Escape` puts the card back into its column. Before, it stayed in the column it was hovering over.
