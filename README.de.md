@@ -556,7 +556,7 @@ Dieses Projekt folgt [Semantic Versioning](https://semver.org/):
 
 ## Changelog
 
-### [Unveröffentlicht]
+### [3.38.0] — 2026-12-31
 
 **Hinzugefügt**
 - **KanbanBoard — `renderCardContent`, `enableDragAndDrop`, `showColumnHeaders`, `columnMinWidth`, `columnMaxWidth`, `enableReordering`, `renderCardActions`**: eigener Karteninhalt, Nur-Lese-Modus, ausblendbare Spaltenköpfe und einstellbare Spaltenbreite, feste Reihenfolge und eigene Knöpfe an der Karte. Ansagen für Screenreader sind übersetzbar. Ohne diese Props bleibt alles wie bisher.

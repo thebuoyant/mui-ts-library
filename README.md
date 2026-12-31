@@ -556,7 +556,7 @@ This project follows [Semantic Versioning](https://semver.org/):
 
 ## Changelog
 
-### [Unreleased]
+### [3.38.0] — 2026-12-31
 
 **Added**
 - **KanbanBoard — `renderCardContent`, `enableDragAndDrop`, `showColumnHeaders`, `columnMinWidth`, `columnMaxWidth`, `enableReordering`, `renderCardActions`**: custom card content, read-only mode, hideable column headers and configurable column width, fixed card order and your own buttons on a card. Drag messages for screen readers can be translated. Without these props nothing changes.

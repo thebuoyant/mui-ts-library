@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [3.38.0] — 2026-12-31
+
 ### Added
 
 - **KanbanBoard — custom card content (`renderCardContent`)**: New prop that replaces the content of every card. Frame, drag & drop and click stay.

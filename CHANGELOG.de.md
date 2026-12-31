@@ -11,6 +11,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unveröffentlicht]
 
+---
+
+## [3.38.0] — 2026-12-31
+
 ### Hinzugefügt
 
 - **KanbanBoard — eigener Karteninhalt (`renderCardContent`)**: Neue Prop, die den Inhalt jeder Karte ersetzt. Rahmen, Drag & Drop und Klick bleiben.
