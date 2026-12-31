@@ -80,6 +80,11 @@ Every drag-and-drop, Add, Edit, and Delete action calls `onTasksChange` with the
 | `showDueDateWarning` | `boolean` | `true` | When `true`, cards with a `dueDate` in the past are highlighted: the date chip turns red and the card gets a red background tint + left border. Set to `false` to disable. Has no effect when `showDueDate` is `false`. |
 | `showSubtasks` | `boolean` | `true` | Show the subtask progress bar on cards and the subtask checklist in the Add/Edit dialog. Has no visual effect when a card has no `subtasks` array. |
 | `chipVariant` | `"outlined" \| "filled"` | `"outlined"` | MUI Chip variant for the assignee and due-date chips. `"outlined"` = subtle border; `"filled"` = solid background. |
+| `renderCardContent` | `(task: KanbanTask) => ReactNode` | — | Replaces everything inside a card (title, dot, chips, progress bar) with your own content. Frame, `task.color`, drag & drop and click stay. |
+| `enableDragAndDrop` | `boolean` | `true` | When `false`, cards cannot be moved by pointer or keyboard. Click and `Enter` still open the card. |
+| `showColumnHeaders` | `boolean` | `true` | When `false`, the column headers are hidden. Every column keeps its name for screen readers. |
+| `columnMinWidth` | `number \| string` | `240` | Smallest width of a column. Number = pixels, or any CSS length. |
+| `columnMaxWidth` | `number \| string` | `320` | Largest width of a column. Use `"none"` to let the columns fill the board. |
 | `width` | `number \| string` | `"100%"` | Width of the board. Use a fixed pixel value or any CSS length. |
 | `height` | `number \| string` | `"100%"` | Height of the board. Use a fixed pixel value or any CSS length. |
 | `translation` | `Partial<KanbanBoardTranslation>` | — | Override any label or message. Unset keys fall back to English defaults. |
@@ -399,6 +404,51 @@ function App() {
 - WIP-limit checks always use the **unfiltered** total — the over-limit warning stays visible even when the filter reduces the visible count below the limit.
 - All callbacks (`onTasksChange`, `onTaskCreated`, `onTaskUpdated`, `onTaskDeleted`, `onTaskMoved`) always operate on the full unfiltered task list — the filter is purely visual.
 - Cards filtered out are excluded from the DnD sortable context. When the filter is cleared, the full list is restored.
+
+---
+
+## Custom card content (`renderCardContent`)
+
+If a card should show more than title, assignee and date, pass your own content:
+
+```tsx
+<KanbanBoard
+  columns={columns}
+  tasks={tasks}
+  renderCardContent={(task) => (
+    <>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>{task.title}</Typography>
+      <Typography variant="body2" color="text.secondary">{task.description}</Typography>
+    </>
+  )}
+/>
+```
+
+- `task.title` is still required: it names the card for screen readers and is used by the filter.
+- An overdue card keeps its red tint. Turn it off with `showDueDateWarning={false}`.
+
+---
+
+## Read-only (`enableDragAndDrop={false}`)
+
+```tsx
+<KanbanBoard columns={columns} tasks={tasks} enableDragAndDrop={false} enableBuiltinDialogs={false} onCardClick={open} />
+```
+
+`enableDragAndDrop={false}` only prevents moving. To also prevent adding and editing cards, set `enableBuiltinDialogs={false}` as well.
+
+---
+
+## Several boards with one header row (`showColumnHeaders={false}`)
+
+For sections, e.g. one board per project phase: show the column names once yourself and hide them in the boards. With `columnMaxWidth="none"` the columns fill the full width.
+
+```tsx
+<KanbanBoard columns={columns} tasks={planning} showColumnHeaders={false} columnMaxWidth="none" />
+<KanbanBoard columns={columns} tasks={construction} showColumnHeaders={false} columnMaxWidth="none" />
+```
+
+Cards can only be moved within their own board.
 
 ---
 

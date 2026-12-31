@@ -48,6 +48,11 @@ export function KanbanBoard({
   chipVariant        = "outlined",
   showSearchField    = false,
   filterText         = "",
+  renderCardContent,
+  enableDragAndDrop  = true,
+  showColumnHeaders  = true,
+  columnMinWidth     = 240,
+  columnMaxWidth     = 320,
   width         = "100%",
   height        = "100%",
   translation,
@@ -134,6 +139,16 @@ export function KanbanBoard({
         onTaskMoved?.(movedTask, fromColumnId, movedTask.status);
       }
     }
+  }
+
+  /** Escape: handleDragOver has already changed the status, so put the card back into its column. */
+  function handleDragCancel() {
+    const cancelled = activeTask;
+    setActiveTask(null);
+    if (!cancelled) return;
+    setInternalTasks((prev) =>
+      prev.map((t) => t.id === cancelled.id ? { ...t, status: cancelled.status } : t),
+    );
   }
 
   // ── Dialog handlers ───────────────────────────────────────────────────────────
@@ -264,6 +279,7 @@ export function KanbanBoard({
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
       >
         <Box
           className={kanbanBoardClasses.columns}
@@ -292,6 +308,11 @@ export function KanbanBoard({
                 showDueDateWarning={showDueDateWarning}
                 showSubtasks={showSubtasks}
                 chipVariant={chipVariant}
+                renderCardContent={renderCardContent}
+                enableDragAndDrop={enableDragAndDrop}
+                showHeader={showColumnHeaders}
+                minWidth={columnMinWidth}
+                maxWidth={columnMaxWidth}
                 t={t}
                 enableBuiltinDialogs={enableBuiltinDialogs}
                 enableColumnManagement={enableColumnManagement && enableBuiltinDialogs}
@@ -339,6 +360,7 @@ export function KanbanBoard({
               showSubtasks={showSubtasks}
               enableBuiltinDialogs={false}
               chipVariant={chipVariant}
+              renderCardContent={renderCardContent}
               t={t}
               onCardClick={() => {}}
               isOverlay

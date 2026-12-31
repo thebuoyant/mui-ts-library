@@ -5,7 +5,7 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { Box, Button, Chip, IconButton, TextField, Tooltip, Typography } from "@mui/material";
-import type { KanbanBoardTranslation, KanbanColumn, KanbanTask } from "./KanbanBoard.types";
+import type { KanbanBoardProps, KanbanBoardTranslation, KanbanColumn, KanbanTask } from "./KanbanBoard.types";
 import { KanbanBoardCard } from "./KanbanBoardCard";
 import { kanbanBoardClasses } from "./kanbanBoardClasses";
 
@@ -20,6 +20,11 @@ type KanbanBoardColumnProps = {
   showDueDateWarning: boolean;
   showSubtasks: boolean;
   chipVariant: "outlined" | "filled";
+  renderCardContent: KanbanBoardProps["renderCardContent"];
+  enableDragAndDrop: boolean;
+  showHeader: boolean;
+  minWidth: number | string;
+  maxWidth: number | string;
   t: Required<KanbanBoardTranslation>;
   enableBuiltinDialogs: boolean;
   enableColumnManagement: boolean;
@@ -39,6 +44,11 @@ export function KanbanBoardColumn({
   showDueDateWarning,
   showSubtasks,
   chipVariant,
+  renderCardContent,
+  enableDragAndDrop,
+  showHeader,
+  minWidth,
+  maxWidth,
   t,
   enableBuiltinDialogs,
   enableColumnManagement,
@@ -78,12 +88,14 @@ export function KanbanBoardColumn({
   return (
     <Box
       className={kanbanBoardClasses.column}
+      // Without a visible header the label must still name the column.
+      {...(!showHeader && { role: "group", "aria-label": column.label })}
       sx={{
         display: "flex",
         flexDirection: "column",
-        minWidth: 240,
-        maxWidth: 320,
-        flex: "1 1 240px",
+        minWidth,
+        maxWidth,
+        flex: `1 1 ${typeof minWidth === "number" ? `${minWidth}px` : minWidth}`,
         bgcolor: "background.paper",
         borderRadius: 2,
         overflow: "hidden",
@@ -92,80 +104,82 @@ export function KanbanBoardColumn({
       }}
     >
       {/* Column header */}
-      <Box
-        className={kanbanBoardClasses.columnHeader}
-        sx={{
-          px: 2,
-          py: 1.25,
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          borderTop: `3px solid ${column.color ?? "transparent"}`,
-          bgcolor: (theme) => theme.palette.mode === "dark" ? "grey.800" : "grey.300",
-        }}
-      >
-        {isRenaming ? (
-          <TextField
-            autoFocus
-            size="small"
-            value={renameValue}
-            onChange={(e) => setRenameValue((e.target as HTMLInputElement).value)}
-            onBlur={commitRename}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") { e.preventDefault(); commitRename(); }
-              if (e.key === "Escape") { setRenameValue(column.label); setIsRenaming(false); }
-            }}
-            sx={{ flex: 1, "& .MuiInputBase-input": { fontWeight: 700, fontSize: "0.875rem", py: 0.5 } }}
-            slotProps={{ htmlInput: { "aria-label": t.columnRenameTooltip } }}
-          />
-        ) : (
-          <Typography
-            className={kanbanBoardClasses.columnTitle}
-            variant="subtitle2"
-            sx={{ flex: 1, fontWeight: 700 }}
-          >
-            {column.label}
-          </Typography>
-        )}
-        <Chip
-          className={kanbanBoardClasses.columnCount}
-          label={countLabel}
-          size="small"
-          color={isOverLimit ? "error" : "default"}
+      {showHeader && (
+        <Box
+          className={kanbanBoardClasses.columnHeader}
           sx={{
-            height: 20,
-            fontSize: "0.7rem",
-            ...(!isOverLimit && column.color && {
-              bgcolor: column.color,
-              color: "#fff",
-            }),
+            px: 2,
+            py: 1.25,
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            borderTop: `3px solid ${column.color ?? "transparent"}`,
+            bgcolor: (theme) => theme.palette.mode === "dark" ? "grey.800" : "grey.300",
           }}
-          aria-label={`${tasks.length} cards${column.wipLimit ? ` of ${column.wipLimit} limit` : ""}${tasks.length !== totalCount ? ` (${totalCount} total)` : ""}`}
-        />
-        {enableColumnManagement && !isRenaming && (
-          <Box
-            className={kanbanBoardClasses.columnActions}
-            sx={{ display: "flex", gap: 0.25 }}
-          >
-            <Tooltip title={t.columnRenameTooltip}>
-              <IconButton size="small" onClick={startRename} sx={{ p: 0.25 }}>
-                <EditOutlinedIcon sx={{ fontSize: 18 }} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={t.columnDeleteTooltip}>
-              <IconButton
-                size="small"
-                onClick={() => onColumnDeleteRequest(column.id)}
-                sx={{ p: 0.25, color: "error.main" }}
-              >
-                <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        )}
-      </Box>
+        >
+          {isRenaming ? (
+            <TextField
+              autoFocus
+              size="small"
+              value={renameValue}
+              onChange={(e) => setRenameValue((e.target as HTMLInputElement).value)}
+              onBlur={commitRename}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.preventDefault(); commitRename(); }
+                if (e.key === "Escape") { setRenameValue(column.label); setIsRenaming(false); }
+              }}
+              sx={{ flex: 1, "& .MuiInputBase-input": { fontWeight: 700, fontSize: "0.875rem", py: 0.5 } }}
+              slotProps={{ htmlInput: { "aria-label": t.columnRenameTooltip } }}
+            />
+          ) : (
+            <Typography
+              className={kanbanBoardClasses.columnTitle}
+              variant="subtitle2"
+              sx={{ flex: 1, fontWeight: 700 }}
+            >
+              {column.label}
+            </Typography>
+          )}
+          <Chip
+            className={kanbanBoardClasses.columnCount}
+            label={countLabel}
+            size="small"
+            color={isOverLimit ? "error" : "default"}
+            sx={{
+              height: 20,
+              fontSize: "0.7rem",
+              ...(!isOverLimit && column.color && {
+                bgcolor: column.color,
+                color: "#fff",
+              }),
+            }}
+            aria-label={`${tasks.length} cards${column.wipLimit ? ` of ${column.wipLimit} limit` : ""}${tasks.length !== totalCount ? ` (${totalCount} total)` : ""}`}
+          />
+          {enableColumnManagement && !isRenaming && (
+            <Box
+              className={kanbanBoardClasses.columnActions}
+              sx={{ display: "flex", gap: 0.25 }}
+            >
+              <Tooltip title={t.columnRenameTooltip}>
+                <IconButton size="small" onClick={startRename} sx={{ p: 0.25 }}>
+                  <EditOutlinedIcon sx={{ fontSize: 18 }} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title={t.columnDeleteTooltip}>
+                <IconButton
+                  size="small"
+                  onClick={() => onColumnDeleteRequest(column.id)}
+                  sx={{ p: 0.25, color: "error.main" }}
+                >
+                  <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          )}
+        </Box>
+      )}
 
       {/* Card list — background slightly lighter than cards to create contrast */}
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
@@ -206,6 +220,8 @@ export function KanbanBoardColumn({
               showSubtasks={showSubtasks}
               enableBuiltinDialogs={enableBuiltinDialogs}
               chipVariant={chipVariant}
+              renderCardContent={renderCardContent}
+              enableDragAndDrop={enableDragAndDrop}
               t={t}
               onCardClick={onCardClick}
             />

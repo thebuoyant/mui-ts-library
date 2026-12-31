@@ -80,6 +80,11 @@ Jede Drag-and-Drop-Aktion sowie jedes Hinzufügen, Bearbeiten und Löschen ruft 
 | `showDueDateWarning` | `boolean` | `true` | Wenn `true`, werden Karten mit einem `dueDate` in der Vergangenheit hervorgehoben: Der Datums-Chip wird rot und die Karte erhält einen roten Hintergrundton + linken Rahmen. Mit `false` deaktivieren. Ohne Wirkung wenn `showDueDate` den Wert `false` hat. |
 | `showSubtasks` | `boolean` | `true` | Fortschrittsbalken auf Karten und Checkliste im Hinzufügen/Bearbeiten-Dialog anzeigen. Keine Wirkung wenn eine Karte kein `subtasks`-Feld hat. |
 | `chipVariant` | `"outlined" \| "filled"` | `"outlined"` | MUI-Chip-Variante für Zuständige-Person- und Fälligkeitsdatum-Chips. `"outlined"` = dezenter Rahmen; `"filled"` = solider Hintergrund. |
+| `renderCardContent` | `(task: KanbanTask) => ReactNode` | — | Ersetzt alles innerhalb der Karte (Titel, Punkt, Chips, Fortschrittsbalken) durch eigenen Inhalt. Rahmen, `task.color`, Drag & Drop und Klick bleiben. |
+| `enableDragAndDrop` | `boolean` | `true` | Mit `false` lassen sich Karten nicht verschieben, weder mit der Maus noch per Tastatur. Klick und `Enter` öffnen die Karte weiterhin. |
+| `showColumnHeaders` | `boolean` | `true` | Mit `false` werden die Spaltenköpfe ausgeblendet. Für Screenreader behält jede Spalte ihren Namen. |
+| `columnMinWidth` | `number \| string` | `240` | Kleinste Breite einer Spalte. Zahl = Pixel, sonst beliebige CSS-Länge. |
+| `columnMaxWidth` | `number \| string` | `320` | Größte Breite einer Spalte. Mit `"none"` füllen die Spalten das Board aus. |
 | `width` | `number \| string` | `"100%"` | Breite des Boards. Fixer Pixelwert oder beliebige CSS-Länge. |
 | `height` | `number \| string` | `"100%"` | Höhe des Boards. Fixer Pixelwert oder beliebige CSS-Länge. |
 | `translation` | `Partial<KanbanBoardTranslation>` | — | Beliebige Beschriftungen überschreiben. Nicht gesetzte Keys fallen auf englische Standardwerte zurück. |
@@ -399,6 +404,51 @@ function App() {
 - WIP-Limit-Prüfungen verwenden immer die **ungefilterte** Gesamtanzahl — die Überlimit-Warnung bleibt sichtbar, auch wenn der Filter die angezeigte Anzahl unter das Limit senkt.
 - Alle Callbacks (`onTasksChange`, `onTaskCreated`, `onTaskUpdated`, `onTaskDeleted`, `onTaskMoved`) arbeiten immer auf der vollständigen ungefilterten Aufgabenliste — der Filter ist rein visuell.
 - Ausgefilterte Karten werden aus dem DnD-Sortierkontext entfernt. Wenn der Filter zurückgesetzt wird, erscheint die vollständige Liste wieder.
+
+---
+
+## Eigener Karteninhalt (`renderCardContent`)
+
+Zeigt eine Karte mehr als Titel, Person und Datum, übergibst du deinen eigenen Inhalt:
+
+```tsx
+<KanbanBoard
+  columns={columns}
+  tasks={tasks}
+  renderCardContent={(task) => (
+    <>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>{task.title}</Typography>
+      <Typography variant="body2" color="text.secondary">{task.description}</Typography>
+    </>
+  )}
+/>
+```
+
+- `task.title` bleibt Pflicht: Er benennt die Karte für Screenreader, und die Suche nutzt ihn.
+- Eine überfällige Karte bleibt rot hinterlegt. Mit `showDueDateWarning={false}` schaltest du das ab.
+
+---
+
+## Nur lesen (`enableDragAndDrop={false}`)
+
+```tsx
+<KanbanBoard columns={columns} tasks={tasks} enableDragAndDrop={false} enableBuiltinDialogs={false} onCardClick={open} />
+```
+
+`enableDragAndDrop={false}` verhindert nur das Verschieben. Soll auch niemand Karten anlegen oder bearbeiten, setze zusätzlich `enableBuiltinDialogs={false}`.
+
+---
+
+## Mehrere Boards mit einer Kopfzeile (`showColumnHeaders={false}`)
+
+Für Abschnitte, z. B. ein Board je Projektphase: Zeige die Spaltennamen einmal selbst und blende sie in den Boards aus. Mit `columnMaxWidth="none"` füllen die Spalten die ganze Breite.
+
+```tsx
+<KanbanBoard columns={columns} tasks={planning} showColumnHeaders={false} columnMaxWidth="none" />
+<KanbanBoard columns={columns} tasks={construction} showColumnHeaders={false} columnMaxWidth="none" />
+```
+
+Karten lassen sich nur innerhalb ihres Boards verschieben.
 
 ---
 

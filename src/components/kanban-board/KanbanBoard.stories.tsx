@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Box, TextField, Typography } from "@mui/material";
+import { Avatar, Box, TextField, Typography } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { InputAdornment } from "@mui/material";
 import { KanbanBoard } from "./KanbanBoard";
@@ -54,6 +54,10 @@ const meta: Meta<typeof KanbanBoard> = {
     onTaskDeleted:        fn(),
     onTaskMoved:          fn(),
     onCardClick:          fn(),
+    enableDragAndDrop:    true,
+    showColumnHeaders:    true,
+    columnMinWidth:       240,
+    columnMaxWidth:       320,
     enableColumnManagement: false,
     onColumnsChange:      fn(),
     onColumnAdd:          fn(),
@@ -73,6 +77,11 @@ const meta: Meta<typeof KanbanBoard> = {
     showPriority:           { control: "boolean" },
     showSubtasks:           { control: "boolean" },
     width:                  { control: "text" },
+    enableDragAndDrop:      { control: "boolean" },
+    showColumnHeaders:      { control: "boolean" },
+    columnMinWidth:         { control: "number" },
+    columnMaxWidth:         { control: "text" },
+    renderCardContent:      { control: false },
     // Complex objects — use dedicated stories instead.
     columns:              { control: false },
     tasks:                { control: false },
@@ -357,6 +366,65 @@ function ExternalFilterStory(args: ComponentProps<typeof KanbanBoard>) {
 export const FilterSearchExternal: Story = {
   name: "Filter / Suche — external field (filterText)",
   render: (args) => <ExternalFilterStory {...args} />,
+};
+
+// ── Custom cards ──────────────────────────────────────────────────────────────
+
+function CustomCard({ task }: { task: KanbanTask }) {
+  return (
+    <Box sx={{ display: "grid", gap: 1 }}>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>{task.title}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {task.description ?? "No description yet."}
+      </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Avatar sx={{ width: 24, height: 24, fontSize: 12 }}>{task.assignee?.[0] ?? "?"}</Avatar>
+        <Typography variant="caption">{task.assignee ?? "Unassigned"}</Typography>
+      </Box>
+    </Box>
+  );
+}
+
+export const CustomCards: Story = {
+  name: "Custom cards (renderCardContent)",
+  args: {
+    renderCardContent: (task) => <CustomCard task={task} />,
+    tasks: DEFAULT_TASKS.map((task) => ({
+      ...task,
+      description: `What needs to be done for “${task.title}”, in one or two sentences.`,
+    })),
+  },
+};
+
+export const ReadOnly: Story = {
+  name: "Read-only (enableDragAndDrop={false})",
+  args: { enableDragAndDrop: false, enableBuiltinDialogs: false },
+};
+
+export const SharedHeaderRow: Story = {
+  name: "Boards per phase, one header row (showColumnHeaders={false})",
+  args: { enableBuiltinDialogs: false, height: 300 },
+  render: (args) => (
+    <Box>
+      <Box sx={{ display: "flex", gap: 2, px: 2 }}>
+        {args.columns.map(({ id, label }) => (
+          <Typography key={id} variant="subtitle2" sx={{ flex: 1 }}>{label}</Typography>
+        ))}
+      </Box>
+      {["Planning", "Construction"].map((phase, index) => (
+        <Box key={phase}>
+          <Typography variant="h6" sx={{ px: 2, pt: 1 }}>{phase}</Typography>
+          <KanbanBoard
+            {...args}
+            tasks={args.tasks.filter((_, position) => position % 2 === index)}
+            showColumnHeaders={false}
+            columnMinWidth={160}
+            columnMaxWidth="none"
+          />
+        </Box>
+      ))}
+    </Box>
+  ),
 };
 
 export const GermanLabels: Story = {
