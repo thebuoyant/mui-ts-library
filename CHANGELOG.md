@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KanbanBoard — custom card content (`renderCardContent`)**: New prop that replaces the content of every card. Frame, drag & drop and click stay.
+- **KanbanBoard — moving can be turned off (`enableDragAndDrop`)**: With `false`, cards cannot be moved by pointer or keyboard. Click and `Enter` still open them. Default `true`.
+- **KanbanBoard — hide column headers (`showColumnHeaders`)**: For several boards that share one header row. Default `true`.
+- **KanbanBoard — column width (`columnMinWidth`, `columnMaxWidth`)**: Default `240` and `320`, as before.
+
+### Changed
+
+- **KanbanBoard**: `Enter` on a focused card now opens it. Before, it started a drag, just like `Space`, so cards could not be opened by keyboard. `Space` still picks a card up, `Enter` still drops it.
+
+### Fixed
+
+- **KanbanBoard**: Cancelling a drag with `Escape` puts the card back into its column. Before, it stayed in the column it was hovering over.
+
 ---
 
 ## [3.37.0] — 2026-07-22

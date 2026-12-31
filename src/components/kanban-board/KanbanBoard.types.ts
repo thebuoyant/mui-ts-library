@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type KanbanTaskPriority = "low" | "medium" | "high" | "critical";
 
 export type KanbanSubtask = {
@@ -193,6 +195,28 @@ export type KanbanBoardProps = {
   onColumnUpdate?: (column: KanbanColumn) => void;
   /** Called after a column (and all its cards) is deleted via the built-in UI. */
   onColumnDelete?: (columnId: string) => void;
+  /**
+   * Replaces everything inside a card (title, priority dot, chips, subtask bar) with your own content.
+   * The card itself keeps its frame, `task.color`, drag & drop and the click behaviour.
+   * Also used for the card under the pointer while dragging.
+   * `title` is still required: it names the card for screen readers and is used by the filter.
+   */
+  renderCardContent?: (task: KanbanTask) => ReactNode;
+  /**
+   * When `false`, cards cannot be moved — neither by pointer nor by keyboard (default: `true`).
+   * Cards stay clickable. For a fully read-only board also set `enableBuiltinDialogs={false}`.
+   */
+  enableDragAndDrop?: boolean;
+  /**
+   * When `false`, the column headers (title, count, rename / delete) are hidden (default: `true`).
+   * Useful for several boards below each other that share one header row.
+   * `column.label` still names the column for screen readers.
+   */
+  showColumnHeaders?: boolean;
+  /** Smallest width of a column. Number = pixels, or any CSS length. Default: `240`. */
+  columnMinWidth?: number | string;
+  /** Largest width of a column. Use `"none"` to let columns fill the board. Default: `320`. */
+  columnMaxWidth?: number | string;
   /** Width of the board. Default: "100%". */
   width?: number | string;
   /** Height of the board. Default: "100%". */

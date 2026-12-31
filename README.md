@@ -556,6 +556,19 @@ This project follows [Semantic Versioning](https://semver.org/):
 
 ## Changelog
 
+### [Unreleased]
+
+**Added**
+- **KanbanBoard — `renderCardContent`, `enableDragAndDrop`, `showColumnHeaders`, `columnMinWidth`, `columnMaxWidth`**: custom card content, read-only mode, hideable column headers and configurable column width. Without these props nothing changes.
+
+**Changed**
+- **KanbanBoard**: `Enter` opens a focused card, `Space` picks it up.
+
+**Fixed**
+- **KanbanBoard**: `Escape` while dragging puts the card back into its column. See [Full Changelog](https://github.com/thebuoyant/mui-ts-library/blob/main/CHANGELOG.md) for details.
+
+---
+
 ### [3.37.0] — 2026-07-22
 
 **Added**

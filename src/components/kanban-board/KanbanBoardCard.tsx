@@ -3,9 +3,10 @@ import { CSS } from "@dnd-kit/utilities";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PersonIcon from "@mui/icons-material/Person";
-import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
+import { Box, Card, CardActionArea, CardContent, Chip, IconButton, LinearProgress, Tooltip, Typography, cardActionAreaClasses } from "@mui/material";
+import type { KeyboardEvent } from "react";
 import { alpha } from "@mui/material/styles";
-import type { KanbanBoardTranslation, KanbanTask, KanbanTaskPriority } from "./KanbanBoard.types";
+import type { KanbanBoardProps, KanbanBoardTranslation, KanbanTask, KanbanTaskPriority } from "./KanbanBoard.types";
 import { kanbanBoardClasses } from "./kanbanBoardClasses";
 import { muiTsStateClasses } from "../../utils/muiTsClasses";
 
@@ -43,6 +44,8 @@ type KanbanBoardCardProps = {
   showSubtasks: boolean;
   enableBuiltinDialogs: boolean;
   chipVariant: "outlined" | "filled";
+  renderCardContent?: KanbanBoardProps["renderCardContent"];
+  enableDragAndDrop?: boolean;
   t: Required<KanbanBoardTranslation>;
   onCardClick: (task: KanbanTask) => void;
   /** True when this card is the drag overlay ghost — rendered without transform/listeners. */
@@ -58,13 +61,15 @@ export function KanbanBoardCard({
   showSubtasks,
   enableBuiltinDialogs,
   chipVariant,
+  renderCardContent,
+  enableDragAndDrop = true,
   t,
   onCardClick,
   isOverlay = false,
 }: KanbanBoardCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
-    disabled: isOverlay,
+    disabled: isOverlay || !enableDragAndDrop,
   });
 
   const style = isOverlay
@@ -74,6 +79,16 @@ export function KanbanBoardCard({
         transition,
         opacity: isDragging ? 0 : 1,
       };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    listeners?.onKeyDown?.(event);
+    // Enter on a button or link inside custom content belongs to that element.
+    const target = event.target as HTMLElement;
+    const onCard = target === event.currentTarget || target.classList.contains(cardActionAreaClasses.root);
+    if (event.key !== "Enter" || event.repeat || isDragging || !onCard) return;
+    event.preventDefault();
+    onCardClick(task);
+  };
 
   const hasMeta = (showAssignee && !!task.assignee) || (showDueDate && !!task.dueDate);
   const hasSubtasks = showSubtasks && !!task.subtasks?.length;
@@ -107,7 +122,7 @@ export function KanbanBoardCard({
             ? (theme) => `4px solid ${theme.palette.error.main}`
             : undefined,
         userSelect: "none",
-        cursor: isOverlay ? "grabbing" : "grab",
+        cursor: isOverlay ? "grabbing" : enableDragAndDrop ? "grab" : "pointer",
         bgcolor: (theme) => {
           if (isOverdue) {
             return theme.palette.mode === "dark"
@@ -129,107 +144,118 @@ export function KanbanBoardCard({
             transform: "translateY(-1px)",
           },
         }),
-        "&:active": { cursor: "grabbing" },
+        ...(enableDragAndDrop && { "&:active": { cursor: "grabbing" } }),
       }}
-      {...(isOverlay ? {} : { ...attributes, ...listeners })}
-      onClick={() => !isDragging && onCardClick(task)}
-      aria-label={task.title}
+      {...(isOverlay || !enableDragAndDrop ? {} : { ...attributes, ...listeners, onKeyDown: handleKeyDown })}
+      {...(enableDragAndDrop && {
+        onClick: () => !isDragging && onCardClick(task),
+        "aria-label": task.title,
+      })}
     >
-      <CardActionArea component="div" sx={{ cursor: "inherit" }}>
+      <CardActionArea
+        component="div"
+        sx={{ cursor: "inherit" }}
+        // Without drag & drop the inner area is the only button, so Enter and Space open the card.
+        {...(!enableDragAndDrop && { onClick: () => onCardClick(task), "aria-label": task.title })}
+      >
         <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.75, mb: hasMeta || hasSubtasks ? 1 : 0 }}>
-            {showPriority && task.priority && (
-              <Box
-                className={kanbanBoardClasses.cardPriorityDot}
-                role="img"
-                aria-label={`Priority: ${task.priority}`}
-                sx={{
-                  width: 8,
-                  height: 8,
-                  minWidth: 8,
-                  borderRadius: "50%",
-                  bgcolor: PRIORITY_COLORS[task.priority],
-                  mt: "5px",
-                  flexShrink: 0,
-                }}
-              />
-            )}
-            <Typography
-              className={kanbanBoardClasses.cardTitle}
-              variant="body2"
-              sx={{ lineHeight: 1.4, fontWeight: 700, letterSpacing: "-0.01em" }}
-            >
-              {task.title}
-            </Typography>
-          </Box>
-
-          {hasMeta && (
-            <Box
-              className={kanbanBoardClasses.cardMeta}
-              sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}
-            >
-              {showAssignee && task.assignee && (
-                <Chip
-                  className={kanbanBoardClasses.cardAssignee}
-                  icon={<PersonIcon />}
-                  label={task.assignee}
-                  size="small"
-                  variant={chipVariant}
-                  aria-label={`${t.dialogFieldAssignee}: ${task.assignee}`}
-                  sx={CHIP_SX}
-                />
-              )}
-              {showDueDate && dueDateStr && (
-                <Chip
-                  className={kanbanBoardClasses.cardDueDate}
-                  icon={<CalendarTodayIcon />}
-                  label={dueDateStr}
-                  size="small"
-                  variant={chipVariant}
-                  color={isOverdue ? "error" : "default"}
-                  aria-label={`${t.dialogFieldDueDate}: ${dueDateStr}`}
-                  sx={CHIP_SX}
-                />
-              )}
-            </Box>
-          )}
-
-          {hasSubtasks && (
-            <Box
-              className={kanbanBoardClasses.cardSubtasks}
-              sx={{ display: "flex", alignItems: "center", gap: 1, mt: hasMeta ? 0.75 : 0 }}
-            >
-              <LinearProgress
-                className={kanbanBoardClasses.cardSubtasksBar}
-                variant="determinate"
-                value={(subtaskDone / subtaskTotal) * 100}
-                sx={{ flex: 1, height: 4, borderRadius: 2 }}
-                aria-label={`${subtaskDone} of ${subtaskTotal} subtasks done`}
-              />
-              <Typography
-                variant="caption"
-                sx={{ whiteSpace: "nowrap", color: "text.secondary", fontSize: "0.65rem", lineHeight: 1 }}
-              >
-                {subtaskDone} / {subtaskTotal} ✓
-              </Typography>
-              {enableBuiltinDialogs && !isOverlay && (
-                <Tooltip title={t.cardSubtaskAdd} placement="top" arrow>
-                  <IconButton
-                    size="small"
-                    aria-label={t.cardSubtaskAdd}
-                    onClick={(e) => { e.stopPropagation(); onCardClick(task); }}
+          {renderCardContent ? renderCardContent(task) : (
+            <>
+              <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.75, mb: hasMeta || hasSubtasks ? 1 : 0 }}>
+                {showPriority && task.priority && (
+                  <Box
+                    className={kanbanBoardClasses.cardPriorityDot}
+                    role="img"
+                    aria-label={`Priority: ${task.priority}`}
                     sx={{
-                      p: 0.25,
-                      opacity: 0,
-                      transition: "opacity 0.15s",
-                      [`.${kanbanBoardClasses.card}:hover &`]: { opacity: 1 },
+                      width: 8,
+                      height: 8,
+                      minWidth: 8,
+                      borderRadius: "50%",
+                      bgcolor: PRIORITY_COLORS[task.priority],
+                      mt: "5px",
+                      flexShrink: 0,
                     }}
-                  >
-                    <AddIcon sx={{ fontSize: "0.85rem" }} />
-                  </IconButton>
-                </Tooltip>
+                  />
+                )}
+                <Typography
+                  className={kanbanBoardClasses.cardTitle}
+                  variant="body2"
+                  sx={{ lineHeight: 1.4, fontWeight: 700, letterSpacing: "-0.01em" }}
+                >
+                  {task.title}
+                </Typography>
+              </Box>
+
+              {hasMeta && (
+                <Box
+                  className={kanbanBoardClasses.cardMeta}
+                  sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}
+                >
+                  {showAssignee && task.assignee && (
+                    <Chip
+                      className={kanbanBoardClasses.cardAssignee}
+                      icon={<PersonIcon />}
+                      label={task.assignee}
+                      size="small"
+                      variant={chipVariant}
+                      aria-label={`${t.dialogFieldAssignee}: ${task.assignee}`}
+                      sx={CHIP_SX}
+                    />
+                  )}
+                  {showDueDate && dueDateStr && (
+                    <Chip
+                      className={kanbanBoardClasses.cardDueDate}
+                      icon={<CalendarTodayIcon />}
+                      label={dueDateStr}
+                      size="small"
+                      variant={chipVariant}
+                      color={isOverdue ? "error" : "default"}
+                      aria-label={`${t.dialogFieldDueDate}: ${dueDateStr}`}
+                      sx={CHIP_SX}
+                    />
+                  )}
+                </Box>
               )}
-            </Box>
+
+              {hasSubtasks && (
+                <Box
+                  className={kanbanBoardClasses.cardSubtasks}
+                  sx={{ display: "flex", alignItems: "center", gap: 1, mt: hasMeta ? 0.75 : 0 }}
+                >
+                  <LinearProgress
+                    className={kanbanBoardClasses.cardSubtasksBar}
+                    variant="determinate"
+                    value={(subtaskDone / subtaskTotal) * 100}
+                    sx={{ flex: 1, height: 4, borderRadius: 2 }}
+                    aria-label={`${subtaskDone} of ${subtaskTotal} subtasks done`}
+                  />
+                  <Typography
+                    variant="caption"
+                    sx={{ whiteSpace: "nowrap", color: "text.secondary", fontSize: "0.65rem", lineHeight: 1 }}
+                  >
+                    {subtaskDone} / {subtaskTotal} ✓
+                  </Typography>
+                  {enableBuiltinDialogs && !isOverlay && (
+                    <Tooltip title={t.cardSubtaskAdd} placement="top" arrow>
+                      <IconButton
+                        size="small"
+                        aria-label={t.cardSubtaskAdd}
+                        onClick={(e) => { e.stopPropagation(); onCardClick(task); }}
+                        sx={{
+                          p: 0.25,
+                          opacity: 0,
+                          transition: "opacity 0.15s",
+                          [`.${kanbanBoardClasses.card}:hover &`]: { opacity: 1 },
+                        }}
+                      >
+                        <AddIcon sx={{ fontSize: "0.85rem" }} />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
+              )}
+            </>
           )}
         </CardContent>
       </CardActionArea>
